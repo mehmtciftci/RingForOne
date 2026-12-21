@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Sessiz Arama</string>
+    <string name="call_subtitle">Seçtiğin kişi aradığında telefon sessizde bile çalar.</string>
+    <string name="status_ready">Hazır: seçtiğin kişi aradığında ses çalar.</string>
+    <string name="footer">%1$s • v%2$s</string>
+    <string name="language">Dil</string>
+    <string name="language_selected">Dil: %1$s</string>
+    <string name="setup">Kurulum</string>
+    <string name="granted">Verildi</string>
+    <string name="grant">Ver</string>
+    <string name="choose">Seç</string>
+    <string name="contacts_permission">Rehber izni</string>
+    <string name="contacts_permission_help">Kayıtlı kişilerin aramalarını görmek için gerekli.</string>
+    <string name="screening_role">Arama filtresi rolü</string>
+    <string name="screening_role_help">Gelen aramayı tanımak için gerekli.</string>
+    <string name="phone_permission">Telefon durumu izni</string>
+    <string name="phone_permission_help">İsteğe bağlı. Android 12 ve sonrasında arama yanıtlandığında veya bittiğinde sesi durdurur.</string>
+    <string name="choose_contact">Kişi seçimi</string>
+    <string name="selected">Seçildi</string>
+    <string name="choose_contact_help">Aşağıdan bir kişi seç.</string>
+    <string name="setup_action_for">%1$s: %2$s</string>
+    <string name="contact">Kişi</string>
+    <string name="contact_none">Henüz kişi seçilmedi</string>
+    <string name="contact_manual">Elle girilen numara</string>
+    <string name="contact_method">Rehberden seç veya numarayı yaz.</string>
+    <string name="contact_pick">Rehberden kişi seç</string>
+    <string name="manual_entry">veya numarayı elle yaz</string>
+    <string name="save">Kaydet</string>
+    <string name="sound">Ses</string>
+    <string name="sound_current">Çalacak ses</string>
+    <string name="sound_volume_help">Eşleşen aramada uygulama alarm sesini yükseltir ve çalma bitince eski düzeyine döndürmeye çalışır.</string>
+    <string name="sound_pick">Ses seç</string>
+    <string name="sound_test">Test et</string>
+    <string name="stop">Durdur</string>
+    <string name="default_tone">Varsayılan zil sesi</string>
+    <string name="selected_tone">Seçili ses</string>
+    <string name="contact_read_error">Kişi okunamadı.</string>
+    <string name="contact_open_error">Rehber açılamadı, numarayı elle yaz.</string>
+    <string name="tone_open_error">Ses seçici açılamadı.</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="last_call">Son gelen arama</string>
+    <string name="no_calls">Henüz arama algılanmadı</string>
+    <string name="no_calls_help">Kurulumdan sonra denetlenen son arama ve eşleşme sonucu burada görünür.</string>
+    <string name="number_unavailable">Numara yok</string>
+    <string name="matched">Eşleşti</string>
+    <string name="not_matched">Eşleşmedi</string>
+    <plurals name="setup_steps_remaining">
+        <item quantity="one">Kurulum eksik: %1$d adım kaldı.</item>
+        <item quantity="other">Kurulum eksik: %1$d adım kaldı.</item>
+    </plurals>
+    <string name="cancel">İptal</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_name" translatable="false">Sessiz Arama</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
+    <string name="number_example" translatable="false">+905551234567</string>
+    <string name="app_title">RingForOne</string>
+    <string name="call_subtitle">Hear an alert when your chosen caller rings, even in silent mode.</string>
+    <string name="status_ready">Ready: your chosen caller will trigger an alert.</string>
+    <string name="footer">%1$s • v%2$s</string>
+    <string name="language">Language</string>
+    <string name="language_selected">Language: %1$s</string>
+    <string name="setup">Setup</string>
+    <string name="granted">Granted</string>
+    <string name="grant">Grant</string>
+    <string name="choose">Choose</string>
+    <string name="contacts_permission">Contacts permission</string>
+    <string name="contacts_permission_help">Needed to screen calls from saved contacts.</string>
+    <string name="screening_role">Call screening role</string>
+    <string name="screening_role_help">Needed to recognize incoming calls.</string>
+    <string name="phone_permission">Phone state permission</string>
+    <string name="phone_permission_help">Optional. On Android 12 and later, stops the alert when the call is answered or ends.</string>
+    <string name="choose_contact">Choose a contact</string>
+    <string name="selected">Selected</string>
+    <string name="choose_contact_help">Choose a contact below.</string>
+    <string name="setup_action_for">%1$s: %2$s</string>
+    <string name="contact">Contact</string>
+    <string name="contact_none">No contact selected yet</string>
+    <string name="contact_manual">Manually entered number</string>
+    <string name="contact_method">Pick a contact or enter a phone number.</string>
+    <string name="contact_pick">Pick from contacts</string>
+    <string name="manual_entry">Or enter a number manually</string>
+    <string name="save">Save</string>
+    <string name="sound">Sound</string>
+    <string name="sound_current">Alert tone</string>
+    <string name="sound_volume_help">For a matching call, the app raises the alarm volume during playback and tries to restore it afterward.</string>
+    <string name="sound_pick">Choose sound</string>
+    <string name="sound_test">Test sound</string>
+    <string name="stop">Stop</string>
+    <string name="default_tone">Default ringtone</string>
+    <string name="selected_tone">Selected sound</string>
+    <string name="contact_read_error">Couldn\'t read the contact.</string>
+    <string name="contact_open_error">Couldn\'t open contacts. Enter the number manually.</string>
+    <string name="tone_open_error">Couldn\'t open the sound picker.</string>
+    <string name="saved">Saved</string>
+    <string name="last_call">Last incoming call</string>
+    <string name="no_calls">No calls detected yet</string>
+    <string name="no_calls_help">After setup, the most recent screened call and its match result will appear here.</string>
+    <string name="number_unavailable">No caller number</string>
+    <string name="matched">Matched</string>
+    <string name="not_matched">No match</string>
+    <plurals name="setup_steps_remaining">
+        <item quantity="one">Setup incomplete: %1$d step left.</item>
+        <item quantity="other">Setup incomplete: %1$d steps left.</item>
+    </plurals>
+    <string name="cancel">Cancel</string>
+</resources>

@@ -3,9 +3,6 @@ package com.example.sessizarama
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.telephony.PhoneNumberUtils
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class ScreeningService : CallScreeningService() {
 
@@ -18,11 +15,8 @@ class ScreeningService : CallScreeningService() {
                 val match = !incoming.isNullOrBlank() && saved.isNotBlank() &&
                     PhoneNumberUtils.compare(this, incoming, saved)
 
-                val time = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date())
-                val result = if (match) "EŞLEŞTİ" else "eşleşmedi"
-                prefs.edit()
-                    .putString("last", "$time | ${incoming ?: "numara yok"} | $result")
-                    .apply()
+                LastScreenedCall(incoming?.takeIf { it.isNotBlank() }, match, System.currentTimeMillis())
+                    .store(prefs)
 
                 if (match) {
                     Ringer.start(this, true)

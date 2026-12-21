@@ -10,12 +10,14 @@ For example, if you're waiting for someone to call when they arrive, select thei
 
 ## Try it on your phone
 
-The app is listed on the device as **Sessiz Arama**. Its interface is in Turkish.
+The Android launcher lists the app as **Sessiz Arama**. The app opens in Turkish by default. Tap **Dil / Language** near the top to choose **Türkçe** or **English**. Your choice is saved on this device; it does not change the phone's language.
 
-1. Open **Sessiz Arama**. In **Kurulum** (Setup), grant **Rehber izni** (contacts) and select the app for **Arama filtresi rolü** (Android's call-screening role).
-2. Choose **Rehberden kişi seç** to pick a contact, or enter a number and tap **Kaydet** (Save). The app remembers **one number at a time**.
-3. Tap **Ses seç** (Choose sound), then **Test et** (Test) to preview it. **The preview can be loud:** the app tries to raise alarm volume to maximum during playback and restore it afterward. Tap **Durdur** (Stop) to end the preview.
-4. Silence your ringer and call from the selected number. **Son gelen arama** (Last incoming call) shows whether the most recent screened call matched.
+1. In **Setup / Kurulum**, grant **Contacts permission / Rehber izni** and select the app for **Call screening role / Arama filtresi rolü**.
+2. Tap **Pick from contacts / Rehberden kişi seç**, or enter a number and tap **Save / Kaydet**. The app remembers **one number at a time**.
+3. Tap **Choose sound / Ses seç**, then **Test sound / Test et**. **The preview can be loud:** the app tries to raise alarm volume to maximum during playback and restore it afterward. Tap **Stop / Durdur** to stop the preview.
+4. Silence your ringer and call from the selected number. **Last incoming call / Son gelen arama** shows whether the most recent screened call matched.
+
+Android's own permission, contacts and sound picker screens may still use your phone's system language.
 
 **Silent mode is not the same as Do Not Disturb.** The alert uses the alarm audio channel. Don't count on hearing it if your device's Do Not Disturb settings also suppress alarms. A caller with a hidden number cannot match the number you saved.
 
@@ -23,7 +25,7 @@ The app is listed on the device as **Sessiz Arama**. Its interface is in Turkish
 
 - **Contacts and call screening:** Android uses these to let the app screen incoming calls, including calls from saved contacts. The app compares the incoming number with your selected number.
 - **Phone state (optional):** On Android 12 and later, this lets the app stop playback when a call is answered or ends. A 45-second timeout stops playback if no stop event arrives.
-- **Storage:** The selected number, contact name (if picked), sound choice and most recent screened call result are stored in the app's private preferences. That last result includes the time and caller number when available. The [app manifest](app/src/main/AndroidManifest.xml) requests no internet permission.
+- **Storage:** The selected language, selected number, contact name (if picked), sound choice and most recent screened call result are stored in the app's private preferences. That last result includes the time and caller number when available. The [app manifest](app/src/main/AndroidManifest.xml) requests no internet permission.
 
 ## Get a debug build
 
@@ -39,4 +41,4 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. These version
 
 ## Share a device test
 
-Different phones can handle alarm audio differently. A useful issue report includes your Android version, phone model, ringer and Do Not Disturb settings, and whether **Son gelen arama** showed a match. Please leave out phone numbers and contact names, including in screenshots.
+Different phones can handle alarm audio differently. A useful issue report includes your Android version, phone model, ringer and Do Not Disturb settings, and whether **Last incoming call / Son gelen arama** showed a match. Please leave out phone numbers and contact names, including in screenshots.

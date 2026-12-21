@@ -8,7 +8,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Sessiz Arama"
+        android:label="@string/launcher_name"
         android:theme="@android:style/Theme.Material.Light">
 
         <activity

@@ -2,7 +2,9 @@ package com.example.sessizarama
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.role.RoleManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -12,7 +14,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
@@ -34,6 +35,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.text.DateFormat
+import java.util.Date
 
 class MainActivity : Activity() {
 
@@ -67,10 +70,21 @@ class MainActivity : Activity() {
     private var cHeadA = 0
     private var cHeadB = 0
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.localizedContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        draft = savedInstanceState?.getString("number_draft")
+        title = getString(R.string.app_title)
         actionBar?.hide()
         render()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("number_draft", draft)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -106,6 +120,24 @@ class MainActivity : Activity() {
 
     private fun prefs() = getSharedPreferences("p", MODE_PRIVATE)
 
+    private fun chooseLanguage() {
+        val current = AppLanguage.selected(this)
+        val languages = AppLanguage.values()
+        val labels = languages.map { getText(it.label) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language)
+            .setSingleChoiceItems(labels, languages.indexOf(current)) { dialog, index ->
+                val selected = languages[index]
+                dialog.dismiss()
+                if (selected != current) {
+                    selected.select(this)
+                    recreate()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun saveContact(uri: Uri?) {
         if (uri == null) return
         try {
@@ -122,7 +154,7 @@ class MainActivity : Activity() {
                 }
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Kişi okunamadı: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.contact_read_error), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -132,7 +164,7 @@ class MainActivity : Activity() {
             .putString("name", "")
             .apply()
         draft = null
-        Toast.makeText(this, "Kaydedildi", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.saved), Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -154,7 +186,7 @@ class MainActivity : Activity() {
                 reqContact
             )
         } catch (e: Exception) {
-            Toast.makeText(this, "Rehber açılamadı, numarayı elle yaz", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.contact_open_error), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -166,7 +198,7 @@ class MainActivity : Activity() {
             )
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Ses seç")
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.sound_pick))
             prefs().getString("tone", null)?.let {
                 putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(it))
             }
@@ -175,7 +207,7 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             startActivityForResult(i, reqTone)
         } catch (e: Exception) {
-            Toast.makeText(this, "Ses seçici açılamadı", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.tone_open_error), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -193,11 +225,11 @@ class MainActivity : Activity() {
     }
 
     private fun toneName(): String {
-        val t = prefs().getString("tone", null) ?: return "Varsayılan zil sesi"
+        val t = prefs().getString("tone", null) ?: return getString(R.string.default_tone)
         return try {
-            RingtoneManager.getRingtone(this, Uri.parse(t))?.getTitle(this) ?: "Seçili ses"
+            RingtoneManager.getRingtone(this, Uri.parse(t))?.getTitle(this) ?: getString(R.string.selected_tone)
         } catch (e: Exception) {
-            "Seçili ses"
+            getString(R.string.selected_tone)
         }
     }
 
@@ -215,7 +247,7 @@ class MainActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
         val num = prefs().getString("num", "") ?: ""
         val name = prefs().getString("name", "") ?: ""
-        val last = prefs().getString("last", null)
+        val last = LastScreenedCall.load(prefs())
         val hasContact = num.isNotBlank()
         val missing = listOf(contactsOk, roleOk, hasContact).count { !it }
         val ready = missing == 0
@@ -225,12 +257,13 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(28))
         }
         root.addView(buildHeader(ready, missing))
+        root.addView(buildLanguageCard())
         root.addView(buildSetupCard(contactsOk, roleOk, phoneOk, hasContact))
         root.addView(buildContactCard(num, name))
         root.addView(buildSoundCard())
         root.addView(buildLastCallCard(last))
         root.addView(
-            tv("Sessiz Arama  •  v1.0", 12f, cText2).apply {
+            tv(getString(R.string.footer, getString(R.string.app_title), "1.0"), 12f, cText2).apply {
                 gravity = Gravity.CENTER
                 layoutParams = lp(matchParent, wrapContent, 16, 22, 16, 0)
             }
@@ -269,16 +302,17 @@ class MainActivity : Activity() {
         }
         val icon = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             layoutParams = lp(dp(52), dp(52))
         }
         val titles = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = lp(0, wrapContent, 14, 0, 0, 0, 1f)
         }
-        titles.addView(tv("Sessiz Arama", 24f, Color.WHITE, true))
+        titles.addView(tv(getString(R.string.app_title), 24f, Color.WHITE, true))
         titles.addView(
             tv(
-                "Seçtiğin kişi aradığında telefon sessizde bile çalar",
+                getString(R.string.call_subtitle),
                 13f,
                 withAlpha(Color.WHITE, 215)
             ).apply { setPadding(0, dp(2), 0, 0) }
@@ -287,8 +321,8 @@ class MainActivity : Activity() {
         top.addView(titles)
         header.addView(top)
 
-        val msg = if (ready) "Hazır — seçtiğin kişi aradığında ses çalar"
-        else "Kurulum eksik ($missing adım kaldı)"
+        val msg = if (ready) getString(R.string.status_ready)
+        else resources.getQuantityString(R.plurals.setup_steps_remaining, missing, missing)
         val dotColor = if (ready) Color.parseColor("#69DB7C") else Color.parseColor("#FFD43B")
         val spannable = SpannableString("●  $msg")
         spannable.setSpan(ForegroundColorSpan(dotColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -305,46 +339,54 @@ class MainActivity : Activity() {
         return header
     }
 
+    private fun buildLanguageCard(): View = card(getString(R.string.language)).apply {
+        val selectedLabel = getString(AppLanguage.selected(this@MainActivity).label)
+        addView(makeButton(selectedLabel, false) { chooseLanguage() }.apply {
+            contentDescription = getString(R.string.language_selected, selectedLabel)
+            layoutParams = lp(matchParent, wrapContent)
+        })
+    }
+
     private fun buildSetupCard(
         contactsOk: Boolean, roleOk: Boolean, phoneOk: Boolean, hasContact: Boolean
     ): View {
-        val c = card("Kurulum")
+        val c = card(getString(R.string.setup))
         c.addView(
             checkRow(
-                "Rehber izni",
-                if (contactsOk) "Verildi" else "Kayıtlı kişilerin aramalarını görmek için gerekli",
-                contactsOk, false, "Ver"
+                getString(R.string.contacts_permission),
+                if (contactsOk) getString(R.string.granted) else getString(R.string.contacts_permission_help),
+                contactsOk, false, getString(R.string.grant)
             ) { askPermissions() }
         )
         c.addView(divider())
         c.addView(
             checkRow(
-                "Arama filtresi rolü",
-                if (roleOk) "Verildi" else "Gelen aramayı tanımak için gerekli",
-                roleOk, false, "Ver"
+                getString(R.string.screening_role),
+                if (roleOk) getString(R.string.granted) else getString(R.string.screening_role_help),
+                roleOk, false, getString(R.string.grant)
             ) { requestRole() }
         )
         c.addView(divider())
         c.addView(
             checkRow(
-                "Telefon durumu izni",
-                if (phoneOk) "Verildi" else "İsteğe bağlı: arama bitince sesi hemen durdurur",
-                phoneOk, true, "Ver"
+                getString(R.string.phone_permission),
+                if (phoneOk) getString(R.string.granted) else getString(R.string.phone_permission_help),
+                phoneOk, true, getString(R.string.grant)
             ) { askPermissions() }
         )
         c.addView(divider())
         c.addView(
             checkRow(
-                "Kişi seçimi",
-                if (hasContact) "Seçildi" else "Aşağıdan bir kişi seç",
-                hasContact, false, "Seç"
+                getString(R.string.choose_contact),
+                if (hasContact) getString(R.string.selected) else getString(R.string.choose_contact_help),
+                hasContact, false, getString(R.string.choose)
             ) { pickContact() }
         )
         return c
     }
 
     private fun buildContactCard(num: String, name: String): View {
-        val c = card("Kişi")
+        val c = card(getString(R.string.contact))
         val has = num.isNotBlank()
 
         val row = LinearLayout(this).apply {
@@ -372,12 +414,12 @@ class MainActivity : Activity() {
         val title = when {
             name.isNotBlank() -> name
             has -> num
-            else -> "Henüz kişi seçilmedi"
+            else -> getString(R.string.contact_none)
         }
         val sub = when {
             name.isNotBlank() -> num
-            has -> "Elle girilen numara"
-            else -> "Rehberden seç veya numarayı yaz"
+            has -> getString(R.string.contact_manual)
+            else -> getString(R.string.contact_method)
         }
         info.addView(tv(title, 17f, cText, true))
         info.addView(tv(sub, 13.5f, cText2).apply { setPadding(0, dp(2), 0, 0) })
@@ -386,16 +428,19 @@ class MainActivity : Activity() {
         c.addView(row)
 
         c.addView(
-            makeButton("Rehberden kişi seç", true) { pickContact() }
+            makeButton(getString(R.string.contact_pick), true) { pickContact() }
                 .apply { layoutParams = lp(matchParent, wrapContent, 0, 16, 0, 0) }
         )
 
-        c.addView(tv("veya numarayı elle yaz", 12.5f, cText2).apply {
+        val inputId = View.generateViewId()
+        c.addView(tv(getString(R.string.manual_entry), 12.5f, cText2).apply {
+            labelFor = inputId
             layoutParams = lp(matchParent, wrapContent, 2, 16, 0, 6)
         })
 
         val input = EditText(this).apply {
-            hint = "+905551234567"
+            id = inputId
+            hint = getString(R.string.number_example)
             inputType = InputType.TYPE_CLASS_PHONE
             setSingleLine(true)
             setText(draft ?: num)
@@ -414,7 +459,7 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, st: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, before: Int, count: Int) {}
         })
-        val saveBtn = makeButton("Kaydet", false) { saveManual(input.text.toString()) }
+        val saveBtn = makeButton(getString(R.string.save), false) { saveManual(input.text.toString()) }
         val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -426,14 +471,14 @@ class MainActivity : Activity() {
     }
 
     private fun buildSoundCard(): View {
-        val c = card("Ses")
+        val c = card(getString(R.string.sound))
         val playing = Ringer.isPlaying()
 
-        c.addView(tv("Çalacak ses", 12.5f, cText2))
+        c.addView(tv(getString(R.string.sound_current), 12.5f, cText2))
         c.addView(tv(toneName(), 16f, cText, true).apply { setPadding(0, dp(2), 0, 0) })
         c.addView(
             tv(
-                "Arama gelince alarm sesi otomatik en yükseğe alınır, sonra eski haline döner.",
+                getString(R.string.sound_volume_help),
                 12.5f,
                 cText2
             ).apply { setPadding(0, dp(6), 0, 0) }
@@ -443,9 +488,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = lp(matchParent, wrapContent, 0, 16, 0, 0)
         }
-        val pickBtn = makeButton("Ses seç", false) { pickTone() }
+        val pickBtn = makeButton(getString(R.string.sound_pick), false) { pickTone() }
             .apply { layoutParams = lp(0, wrapContent, 0, 0, 6, 0, 1f) }
-        val testBtn = makeButton(if (playing) "Durdur" else "Test et", true) {
+        val testBtn = makeButton(getString(if (playing) R.string.stop else R.string.sound_test), true) {
             if (Ringer.isPlaying()) {
                 Ringer.stop()
                 window.decorView.postDelayed({ render() }, 300)
@@ -460,41 +505,39 @@ class MainActivity : Activity() {
         return c
     }
 
-    private fun buildLastCallCard(last: String?): View {
-        val c = card("Son gelen arama")
+    private fun buildLastCallCard(last: LastScreenedCall?): View {
+        val c = card(getString(R.string.last_call))
         if (last == null) {
-            c.addView(tv("Henüz arama algılanmadı", 15f, cText, true))
+            c.addView(tv(getString(R.string.no_calls), 15f, cText, true))
             c.addView(
-                tv(
-                    "Kurulum bitince bir arama geldiğinde burada görünür. Eşleşme çalışıyor mu buradan anlarsın.",
-                    12.5f,
-                    cText2
-                ).apply { setPadding(0, dp(4), 0, 0) }
+                tv(getString(R.string.no_calls_help), 12.5f, cText2)
+                    .apply { setPadding(0, dp(4), 0, 0) }
             )
             return c
         }
-        val parts = last.split(" | ")
-        if (parts.size == 3) {
-            val matched = parts[2] == "EŞLEŞTİ"
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = lp(0, wrapContent, 0, 0, 10, 0, 1f)
-            }
-            col.addView(tv(parts[1], 16f, cText, true))
-            col.addView(tv(parts[0], 12.5f, cText2).apply { setPadding(0, dp(2), 0, 0) })
-            row.addView(col)
-            row.addView(
-                if (matched) chip("Eşleşti", cOk, cOkBg)
-                else chip("Eşleşmedi", cText2, withAlpha(cText2, 35))
-            )
-            c.addView(row)
-        } else {
-            c.addView(tv(last, 14f, cText))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = lp(0, wrapContent, 0, 0, 10, 0, 1f)
+        }
+        col.addView(tv(last.number ?: getString(R.string.number_unavailable), 16f, cText, true))
+        val dateLabel = last.timeMillis?.let {
+            val locale = resources.configuration.locales[0]
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale)
+                .format(Date(it))
+        } ?: last.legacyDateLabel
+        if (dateLabel != null) {
+            col.addView(tv(dateLabel, 12.5f, cText2).apply { setPadding(0, dp(2), 0, 0) })
+        }
+        row.addView(col)
+        row.addView(
+            if (last.matched) chip(getString(R.string.matched), cOk, cOkBg)
+            else chip(getString(R.string.not_matched), cText2, withAlpha(cText2, 35))
+        )
+        c.addView(row)
         return c
     }
 
@@ -534,6 +577,7 @@ class MainActivity : Activity() {
         val bg = if (ok) cOkBg else if (optional) cWarnBg else cBadBg
         val badge = TextView(this).apply {
             text = if (ok) "✓" else "!"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             gravity = Gravity.CENTER
             setTextColor(fg)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -553,7 +597,9 @@ class MainActivity : Activity() {
         row.addView(badge)
         row.addView(col)
         if (!ok && action != null) {
-            row.addView(makeButton(actionLabel, true, true) { action() })
+            row.addView(makeButton(actionLabel, true, true) { action() }.apply {
+                contentDescription = getString(R.string.setup_action_for, actionLabel, title)
+            })
         }
         return row
     }
