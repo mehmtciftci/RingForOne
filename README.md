@@ -4,6 +4,10 @@ Keep your phone on silent without turning up the ringer for everyone. RingForOne
 
 For example, if you're waiting for someone to call when they arrive, select their number before silencing your ringer. The app makes an exception for that number, not for everyone in your contacts.
 
+## How it works
+
+![RingForOne call flow: a matching number plays your chosen tone using alarm volume; other calls follow normal settings. Do Not Disturb can silence alarms.](docs/ringforone-call-flow.svg)
+
 ## Try it on your phone
 
 The app is listed on the device as **Sessiz Arama**. Its interface is in Turkish.
