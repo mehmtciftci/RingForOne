@@ -7,6 +7,7 @@ import android.telephony.PhoneNumberUtils
 class ScreeningService : CallScreeningService() {
 
     override fun onScreenCall(callDetails: Call.Details) {
+        var alert = false
         try {
             if (callDetails.callDirection == Call.Details.DIRECTION_INCOMING) {
                 val prefs = getSharedPreferences("p", MODE_PRIVATE)
@@ -18,14 +19,14 @@ class ScreeningService : CallScreeningService() {
                 LastScreenedCall(incoming?.takeIf { it.isNotBlank() }, match, System.currentTimeMillis())
                     .store(prefs)
 
-                if (match) {
-                    Ringer.start(this, true)
-                }
+                alert = match
             }
         } catch (e: Exception) {
             // Hata olsa bile aramayı engelleme
         }
         // Aramayı her zaman olduğu gibi geçir (reddetme yok)
         respondToCall(callDetails, CallResponse.Builder().build())
+        // Audio preparation must never hold up Android's screening response.
+        if (alert) Ringer.start(this, true)
     }
 }
