@@ -8,22 +8,15 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 
 object Ringer {
     private val handler = Handler(Looper.getMainLooper())
-    private var player: MediaPlayer? = null
-    private var appCtx: Context? = null
-    private var oldVolume = -1
-    private var callback: TelephonyCallback? = null
-    private var seenRinging = false
-    private val timeout = Runnable { stop() }
+    private val sessions = AlertSessions()
 
-    fun isPlaying(): Boolean = player != null
+    fun isPlaying(): Boolean = sessions.current != null
 
     private fun runOnMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else handler.post { block() }
@@ -51,103 +44,64 @@ object Ringer {
     fun start(ctx: Context, watchCall: Boolean) {
         val app = ctx.applicationContext
         runOnMain {
-            if (player != null) return@runOnMain
+            val session = sessions.start(watchCall) ?: return@runOnMain
             try {
-                appCtx = app
-                val saved = app.getSharedPreferences("p", Context.MODE_PRIVATE)
-                    .getString("tone", null)
-                val candidates = listOfNotNull<Uri>(
+                val timeout = Runnable { sessions.stop(session) }
+                session.onClose { handler.removeCallbacks(timeout) }
+                handler.postDelayed(timeout, 45_000L)
+
+                if (watchCall && app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    try {
+                        session.onClose(watchPhoneState(app) { state ->
+                            when (state) {
+                                TelephonyManager.CALL_STATE_RINGING -> sessions.state(session, AlertSessions.State.RINGING)
+                                TelephonyManager.CALL_STATE_OFFHOOK -> sessions.state(session, AlertSessions.State.OFFHOOK)
+                                TelephonyManager.CALL_STATE_IDLE -> sessions.state(session, AlertSessions.State.IDLE)
+                            }
+                        })
+                    } catch (_: Exception) { /* Timeout still bounds playback. */ }
+                    if (sessions.current !== session) return@runOnMain
+                }
+
+                val saved = app.getSharedPreferences("p", Context.MODE_PRIVATE).getString("tone", null)
+                val candidates = listOfNotNull(
                     saved?.let { Uri.parse(it) },
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 )
-                var mp: MediaPlayer? = null
-                for (u in candidates) {
-                    try {
-                        mp = createPlayer(app, u)
-                        break
-                    } catch (e: Exception) {
-                        // sıradaki sesi dene
-                    }
+                val mp = candidates.firstNotNullOfOrNull { uri ->
+                    try { createPlayer(app, uri) } catch (_: Exception) { null }
                 }
-                if (mp == null) return@runOnMain
-
-                val am = app.getSystemService(AudioManager::class.java)
-                oldVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                am.setStreamVolume(
-                    AudioManager.STREAM_ALARM,
-                    am.getStreamMaxVolume(AudioManager.STREAM_ALARM),
-                    0
-                )
-                mp.setOnErrorListener { _, _, _ ->
-                    stop()
-                    true
+                if (mp == null) {
+                    sessions.stop(session)
+                    return@runOnMain
                 }
+                session.onClose { mp.release() } // release() also stops playback, even if start() failed.
+                raiseAlarmVolume(app, session)
+                mp.setOnErrorListener { _, _, _ -> sessions.stop(session); true }
                 mp.start()
-                player = mp
-                handler.postDelayed(timeout, 45_000)
-                if (watchCall) watchCallState(app)
-            } catch (e: Exception) {
-                stop()
+            } catch (_: Exception) {
+                sessions.stop(session)
             }
         }
     }
 
-    private fun watchCallState(app: Context) {
-        if (Build.VERSION.SDK_INT < 31) return
-        if (app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
-            != PackageManager.PERMISSION_GRANTED
-        ) return
+    private fun raiseAlarmVolume(app: Context, session: AlertSessions.Session) {
         try {
-            seenRinging = false
-            val tm = app.getSystemService(TelephonyManager::class.java)
-            val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
-                override fun onCallStateChanged(state: Int) {
-                    when (state) {
-                        TelephonyManager.CALL_STATE_RINGING -> seenRinging = true
-                        TelephonyManager.CALL_STATE_OFFHOOK -> stop()
-                        TelephonyManager.CALL_STATE_IDLE -> if (seenRinging) stop()
-                    }
-                }
+            val am = app.getSystemService(AudioManager::class.java)
+            val stream = AudioManager.STREAM_ALARM
+            val before = am.getStreamVolume(stream)
+            val requested = am.getStreamMaxVolume(stream)
+            if (before == requested || am.isVolumeFixed) return
+            am.setStreamVolume(stream, requested, 0)
+            session.onClose {
+                // Don't undo a volume adjustment made by the user during the alert.
+                if (am.getStreamVolume(stream) == requested) am.setStreamVolume(stream, before, 0)
             }
-            tm.registerTelephonyCallback(app.mainExecutor, cb)
-            callback = cb
-        } catch (e: Exception) {
-            // izin/servis sorunu olursa 45 sn zaman aşımı devreye girer
-        }
+        } catch (_: Exception) { /* A fixed/restricted volume must not prevent the alert. */ }
     }
 
-    fun stop() {
-        handler.post {
-            handler.removeCallbacks(timeout)
-            player?.let {
-                try {
-                    it.stop()
-                } catch (e: Exception) {
-                }
-                it.release()
-            }
-            player = null
-            val app = appCtx
-            if (app != null) {
-                try {
-                    if (oldVolume >= 0) {
-                        app.getSystemService(AudioManager::class.java)
-                            .setStreamVolume(AudioManager.STREAM_ALARM, oldVolume, 0)
-                    }
-                } catch (e: Exception) {
-                }
-                try {
-                    val cb = callback
-                    if (cb != null && Build.VERSION.SDK_INT >= 31) {
-                        app.getSystemService(TelephonyManager::class.java)
-                            .unregisterTelephonyCallback(cb)
-                    }
-                } catch (e: Exception) {
-                }
-            }
-            callback = null
-            oldVolume = -1
-        }
-    }
+    fun stop() = runOnMain { sessions.current?.let { sessions.stop(it) } }
 }

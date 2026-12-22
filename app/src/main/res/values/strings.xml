@@ -19,7 +19,7 @@
     <string name="screening_role">Call screening role</string>
     <string name="screening_role_help">Needed to recognize incoming calls.</string>
     <string name="phone_permission">Phone state permission</string>
-    <string name="phone_permission_help">Optional. On Android 12 and later, stops the alert when the call is answered or ends.</string>
+    <string name="phone_permission_help">Optional. On Android 10 and later, stops the alert when the call is answered or ends.</string>
     <string name="choose_contact">Choose a contact</string>
     <string name="selected">Selected</string>
     <string name="choose_contact_help">Choose a contact below.</string>

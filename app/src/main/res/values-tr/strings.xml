@@ -15,7 +15,7 @@
     <string name="screening_role">Arama filtresi rolü</string>
     <string name="screening_role_help">Gelen aramayı tanımak için gerekli.</string>
     <string name="phone_permission">Telefon durumu izni</string>
-    <string name="phone_permission_help">İsteğe bağlı. Android 12 ve sonrasında arama yanıtlandığında veya bittiğinde sesi durdurur.</string>
+    <string name="phone_permission_help">İsteğe bağlı. Android 10 ve sonrasında arama yanıtlandığında veya bittiğinde sesi durdurur.</string>
     <string name="choose_contact">Kişi seçimi</string>
     <string name="selected">Seçildi</string>
     <string name="choose_contact_help">Aşağıdan bir kişi seç.</string>
